@@ -43,15 +43,6 @@
   .agent svg{width:15px;height:15px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
   .agent span{margin-top:11px;font-family:var(--mono);font-size:10.5px;font-weight:600;color:#000;padding:2px 7px;border-radius:4px;white-space:nowrap}
 
-  #status{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:12px;
-    padding:7px 8px 7px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(11,11,13,.85);backdrop-filter:blur(10px);
-    font-family:var(--mono);font-size:11px;color:var(--muted);transition:opacity .5s,transform .5s}
-  #status .dot{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime);display:inline-block;margin-right:6px}
-  #status b{color:var(--text)}
-  #status .pill{background:var(--hot);color:#000;padding:4px 11px;border-radius:999px;font-weight:600}
-  #status .pill.done{background:var(--lime)}
-  #status button{background:none;border:1px solid var(--line);color:var(--muted);padding:4px 10px;border-radius:999px;min-height:28px}
-  #status.hide{opacity:0;transform:translateX(-50%) translateY(16px);pointer-events:none}
 
   nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:20px;
     padding:6px 16px 6px 6px;background:rgba(11,11,13,.78);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px}
@@ -62,7 +53,8 @@
   .hero{position:relative;min-height:100vh;display:flex;align-items:center;padding:110px 0 80px;overflow:hidden;
     background:radial-gradient(ellipse 60% 70% at 72% 55%,rgba(255,46,136,.18),transparent 70%),radial-gradient(ellipse 40% 50% at 80% 90%,rgba(255,77,46,.18),transparent 70%)}
   #avatar{position:absolute;inset:0;width:100%;height:100%;z-index:1}
-  .hero-text{position:relative;z-index:3;max-width:min(600px,48vw)}
+  .hero .wrap{width:100%}
+  .hero-text{position:relative;z-index:3;max-width:min(600px,46vw)}
   .tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:rgba(11,11,13,.7)}
   .tag i{width:7px;height:7px;border-radius:50%;background:var(--lime);display:inline-block}
   .hero h1{font-size:clamp(46px,5.4vw,84px);margin:26px 0 0}
@@ -145,12 +137,6 @@
 <body>
 
 <div id="stage" aria-hidden="true"></div>
-<div id="status" aria-hidden="true">
-  <span><span class="dot"></span><b id="agents">0</b> agents</span>
-  <span><b id="pct">0</b>% assembled</span>
-  <span class="pill" id="phase">Assembling</span>
-  <button id="skip" type="button">Skip</button>
-</div>
 
 <nav aria-label="Main">
   <a href="#home" class="logo" aria-label="Home">M</a>
@@ -359,13 +345,11 @@ function start(){
     const el = document.createElement('div'); el.className = 'agent';
     el.innerHTML = arrow(color) + `<span style="background:${color}">${name}</span>`;
     hero.appendChild(el); agentEls.push(el);
-    setTimeout(() => document.getElementById('agents').textContent = k + 1, k * 40);
   });
   t0 = performance.now();
   requestAnimationFrame(frame);
 }
 
-const pctEl = document.getElementById('pct');
 function frame(now){
   requestAnimationFrame(frame);
   if (!heroVisible) return;
@@ -408,13 +392,12 @@ function frame(now){
     ctx.fillStyle = p.c;
     ctx.fillRect(p.x, p.y, p.s, p.s);
   }
-  if (!assembled && P.length) pctEl.textContent = Math.round(bornCount / P.length * 100);
 
 }
 
 function finishAssembly(){
   if (assembled) return;
-  assembled = true; pctEl.textContent = 100;
+  assembled = true;
   agentEls.forEach((el, k) => {
     if (hasGsap) gsap.to(el, { opacity: 0, duration: .5, delay: k * .02, onComplete: () => el.remove() });
     else el.remove();
@@ -436,9 +419,8 @@ setInterval(() => { ri = (ri + 1) % roles.length; typed.style.opacity = 0; setTi
 document.querySelectorAll('.card').forEach(c => c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }));
 
 /* ---------------- block assembly for text + sections ---------------- */
-const statusEl = document.getElementById('status'), phase = document.getElementById('phase');
 const allTargets = [...document.querySelectorAll('[data-build]')];
-if (reduce || !hasGsap) { allTargets.forEach(t => t.style.opacity = 1); statusEl.classList.add('hide'); return; }
+if (reduce || !hasGsap) { allTargets.forEach(t => t.style.opacity = 1); return; }
 gsap.registerPlugin(ScrollTrigger);
 
 const stage = document.getElementById('stage'), blocks = [];
@@ -460,7 +442,6 @@ function assemble(scene, o = {}){
     const targets = [...scene.querySelectorAll('[data-build]')].filter(t => !t.dataset.done);
     if (!targets.length) return res();
     while (blocks.length < targets.length) makeBlock(blocks.length);
-    statusEl.classList.remove('hide'); phase.textContent = 'Assembling'; phase.classList.remove('done');
     const tl = gsap.timeline({ onComplete: () => { settle(); res(); } });
     targets.forEach((t, i) => {
       const b = blocks[i];
@@ -479,22 +460,13 @@ function assemble(scene, o = {}){
   return queue;
 }
 function settle(){
-  phase.textContent = allTargets.every(t => t.dataset.done) ? 'Complete ✓' : 'Ready'; phase.classList.add('done');
   blocks.forEach((b, i) => gsap.to([b.el, b.ag], { opacity: 0, duration: 0.45, delay: 0.25 + i * 0.02 }));
-  clearTimeout(settle.t); settle.t = setTimeout(() => statusEl.classList.add('hide'), 2200);
 }
 
 // hero text assembles while the avatar is being sprayed (in parallel → fast first render)
 setTimeout(() => assemble(hero, { stagger: 0.07, dur: 0.8 }), 150);
 document.querySelectorAll('[data-scene]').forEach(s => { if (s !== hero) ScrollTrigger.create({ trigger: s, start: 'top 65%', once: true, onEnter: () => assemble(s) }); });
 
-document.getElementById('skip').addEventListener('click', () => {
-  gsap.globalTimeline.getChildren().forEach(c => c.progress(1));
-  allTargets.forEach(t => { t.style.opacity = 1; t.dataset.done = 1; });
-  blocks.forEach(b => gsap.set([b.el, b.ag], { opacity: 0 }));
-  P.forEach(p => { p.born = true; p.bt = undefined; p.x = p.tx; p.y = p.ty; }); finishAssembly();
-  statusEl.classList.add('hide');
-});
 setTimeout(() => allTargets.forEach(t => { if (!t.dataset.done && t.getBoundingClientRect().bottom < 0) { t.style.opacity = 1; t.dataset.done = 1; } }), 12000);
 })();
 </script>
