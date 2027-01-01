@@ -181,7 +181,8 @@
         <div class="top"><span class="n">PIPELINE_01</span><span class="mono">AWS · 2026</span></div>
         <h3>Uber Eats Data Pipeline</h3>
         <div class="dag"><span>S3</span><span>Snowflake</span><span>dbt</span><span>Airflow</span></div>
-        <ul><li>Loaded only new files from S3 into 7 RAW tables with a watermark</li><li>dbt staging and mart models, with tests that caught duplicate loads</li><li>dbt runs inside Airflow through Astronomer Cosmos, in Docker</li><li>A parent DAG chains load → transform on a schedule</li></ul>
+        <ul><li>Loaded only new files from S3 into 7 RAW tables with a watermark</li><li>dbt staging and mart models, with tests that caught duplicate loads</li><li>dbt runs inside Airflow through Astronomer Cosmos, in Docker</li><li>A parent DAG chains load → transform on a schedule</li><li>Tableau dashboard on the marts: 10M orders, lunch and dinner peaks</li></ul>
+        <img src="img/food-delivery-dashboard.png" alt="Tableau dashboard for the food delivery pipeline" loading="lazy" style="width:100%;border-radius:12px;border:1px solid var(--line);margin:4px 0 16px">
         <a class="gh grad" href="https://github.com/movisT12/uber-eats-data-pipeline" target="_blank" rel="noopener">View repo →</a>
       </article>
       <article class="card" data-build>
